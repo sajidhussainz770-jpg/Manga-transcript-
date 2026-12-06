@@ -1,0 +1,6 @@
+flask>=3.0
+gunicorn>=22.0
+easyocr>=1.7
+opencv-python-headless>=4.9
+numpy
+# torch/torchvision are installed separately in the Dockerfile (CPU-only build)

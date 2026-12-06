@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pages to Script</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700;800&family=Courier+Prime:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --paper: #eef1f0;
+    --sheet: #ffffff;
+    --ink: #161a23;
+    --muted: #5d6573;
+    --line: #cfd5d9;
+    --blue: #2a55ff;
+    --blue-soft: #e3e9ff;
+    --red: #c4322b;
+    --display: "Bricolage Grotesque", "Helvetica Neue", Arial, sans-serif;
+    --script: "Courier Prime", "Courier New", monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --paper: #14171d;
+      --sheet: #1d2129;
+      --ink: #eef0f4;
+      --muted: #98a0ae;
+      --line: #333945;
+      --blue: #7d98ff;
+      --blue-soft: #232b4a;
+      --red: #ff7d75;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { background: var(--paper); }
+  body {
+    margin: 0; color: var(--ink); background: var(--paper);
+    font: 16px/1.5 var(--display);
+  }
+  main { max-width: 860px; margin: 0 auto; padding: 48px 20px 96px; }
+
+  h1 {
+    font-size: clamp(2.2rem, 6vw, 3.6rem); line-height: 1.02;
+    font-weight: 800; letter-spacing: -0.02em; margin: 0 0 12px;
+  }
+  .lede { color: var(--muted); max-width: 52ch; margin: 0 0 32px; }
+
+  /* Drop zone shaped like a speech bubble */
+  .drop {
+    position: relative; background: var(--sheet);
+    border: 3px solid var(--ink); border-radius: 28px;
+    padding: 36px 28px; text-align: center; cursor: pointer;
+    transition: background .15s, transform .15s;
+  }
+  .drop::after {
+    content: ""; position: absolute; left: 56px; bottom: -22px;
+    width: 30px; height: 30px; background: var(--sheet);
+    border-right: 3px solid var(--ink); border-bottom: 3px solid var(--ink);
+    transform: skewX(28deg) rotate(45deg) translate(-8px, -8px);
+    transition: background .15s;
+  }
+  .drop:hover, .drop.over { background: var(--blue-soft); }
+  .drop:hover::after, .drop.over::after { background: var(--blue-soft); }
+  .drop:focus-visible { outline: 3px solid var(--blue); outline-offset: 4px; }
+  .drop strong { font-size: 1.25rem; display: block; margin-bottom: 4px; }
+  .drop span { color: var(--muted); font-size: .95rem; }
+  .drop input { display: none; }
+
+  .queue { margin: 44px 0 0; }
+  .queue-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+  .queue-head h2 { font-size: 1.1rem; margin: 0; }
+  .files { list-style: none; margin: 10px 0 0; padding: 0; max-height: 220px; overflow: auto;
+           border: 1px solid var(--line); border-radius: 10px; background: var(--sheet); }
+  .files li { display: flex; justify-content: space-between; gap: 12px; padding: 8px 14px;
+              border-bottom: 1px solid var(--line); font-size: .92rem; }
+  .files li:last-child { border-bottom: 0; }
+  .files small { color: var(--muted); }
+
+  button, .btn {
+    font: 700 1rem var(--display); color: var(--ink); background: var(--sheet);
+    border: 2px solid var(--ink); border-radius: 999px; padding: 10px 22px; cursor: pointer;
+  }
+  button.primary { background: var(--blue); color: #fff; border-color: var(--blue); }
+  @media (prefers-color-scheme: dark) { button.primary { color: #0e1220; } }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  button:focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; }
+  .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+
+  .error { color: var(--red); font-weight: 700; margin-top: 12px; }
+
+  /* Progress */
+  .progress { margin-top: 36px; display: none; }
+  .bar { height: 10px; background: var(--line); border-radius: 99px; overflow: hidden; }
+  .bar i { display: block; height: 100%; width: 0; background: var(--blue); transition: width .3s; }
+  .progress p { margin: 8px 0 0; color: var(--muted); font-size: .92rem; }
+
+  /* Script output */
+  .script { margin-top: 56px; display: none; }
+  .script-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; align-items: center; }
+  .script-head h2 { font-size: 1.6rem; margin: 0; letter-spacing: -0.01em; }
+
+  .page {
+    background: var(--sheet); border: 1px solid var(--line); border-radius: 6px;
+    margin-top: 20px; padding: 22px 26px 8px;
+    box-shadow: 4px 4px 0 var(--line);
+  }
+  .page-head { display: flex; justify-content: space-between; align-items: center; gap: 12px;
+               border-bottom: 2px solid var(--ink); padding-bottom: 8px; }
+  .page-head h3 { margin: 0; font-size: 1rem; word-break: break-all; }
+  .page-head button { padding: 4px 14px; font-size: .85rem; border-width: 1.5px; }
+
+  .lines { font-family: var(--script); font-size: 1.02rem; }
+  .row { display: grid; grid-template-columns: 38px 1fr 28px; gap: 8px; padding: 12px 0;
+         border-bottom: 1px dashed var(--line); align-items: start; }
+  .row:last-child { border-bottom: 0; }
+  .num { color: var(--blue); font-weight: 700; padding-top: 2px; text-align: right; }
+  .row textarea {
+    font: inherit; color: inherit; background: transparent; width: 100%;
+    border: 0; border-radius: 4px; resize: none; padding: 2px 6px; line-height: 1.5;
+    overflow: hidden;
+  }
+  .row textarea:focus { outline: 2px solid var(--blue); background: var(--blue-soft); }
+  .row .del { border: 0; background: none; color: var(--muted); padding: 0; font-size: 1.2rem; line-height: 1.4; }
+  .row .del:hover { color: var(--red); }
+  .state { font-family: var(--display); color: var(--muted); padding: 14px 0; }
+  .state.err { color: var(--red); }
+  .debug { margin: 8px 0 16px; }
+  .debug img { max-width: 100%; border: 1px solid var(--line); border-radius: 4px; display: block; }
+  .addrow { font-family: var(--display); margin: 6px 0 16px; padding: 4px 14px; font-size: .85rem; border-width: 1.5px; }
+
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Turn manga pages into a script</h1>
+  <p class="lede">Upload scanned pages and get every speech bubble as numbered lines of dialogue, in reading order. Fix mistakes right in the text, then download.</p>
+
+  <label class="drop" id="drop" tabindex="0">
+    <input type="file" id="picker" multiple accept="image/*,.zip">
+    <strong>Drop pages here or click to choose</strong>
+    <span>JPG, PNG, WEBP, or a ZIP of a whole chapter. Up to {{ max_pages }} pages and {{ max_mb }} MB per upload.</span>
+  </label>
+
+  <section class="queue" id="queue" hidden>
+    <div class="queue-head">
+      <h2 id="queueTitle"></h2>
+      <small id="queueNote" style="color:var(--muted)"></small>
+    </div>
+    <ul class="files" id="files"></ul>
+    <div class="actions">
+      <button class="primary" id="start">Extract script</button>
+      <button id="clear">Clear</button>
+    </div>
+    <div class="error" id="error" role="alert"></div>
+  </section>
+
+  <section class="progress" id="progress" aria-live="polite">
+    <div class="bar"><i id="barFill"></i></div>
+    <p id="progressText"></p>
+  </section>
+
+  <section class="script" id="script">
+    <div class="script-head">
+      <h2>Script</h2>
+      <div class="actions" style="margin:0">
+        <button id="copyAll">Copy all</button>
+        <button id="dlTxt">Download .txt</button>
+        <button id="dlJson">Download .json</button>
+      </div>
+    </div>
+    <div id="pages"></div>
+  </section>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const IMG_EXT = ["jpg", "jpeg", "png", "webp", "bmp"];
+const MAX_BYTES = 25 * 1024 * 1024;
+const MIME = { jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp", bmp: "image/bmp" };
+
+let files = [];
+let job = null;       // { status, total, done, pages: [{name, blob, status, dialogues, debug, error}] }
+let edits = {};
+let showDebug = {};
+let running = false;
+
+const extOf = n => n.split(".").pop().toLowerCase();
+
+/* ---------- picking files ---------- */
+const drop = $("drop"), picker = $("picker");
+drop.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); picker.click(); } });
+["dragenter", "dragover"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add("over"); }));
+["dragleave", "drop"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove("over"); }));
+drop.addEventListener("drop", e => addFiles(e.dataTransfer.files));
+picker.addEventListener("change", () => { addFiles(picker.files); picker.value = ""; });
+
+function addFiles(list) {
+  for (const f of list) {
+    if (f.type.startsWith("image/") || extOf(f.name) === "zip") files.push(f);
+  }
+  renderQueue();
+}
+function renderQueue() {
+  $("queue").hidden = files.length === 0;
+  $("queueTitle").textContent = files.length + (files.length === 1 ? " file ready" : " files ready");
+  $("queueNote").textContent = "Pages are read in natural order (2 before 10)";
+  $("files").innerHTML = "";
+  files.forEach(f => {
+    const li = document.createElement("li");
+    li.innerHTML = "<span></span><small></small>";
+    li.firstChild.textContent = f.name;
+    li.lastChild.textContent = (f.size / 1024 / 1024).toFixed(1) + " MB";
+    $("files").appendChild(li);
+  });
+}
+$("clear").onclick = () => { if (!running) { files = []; $("error").textContent = ""; renderQueue(); } };
+
+/* ---------- expand zips into page blobs ---------- */
+async function expandFiles() {
+  const pages = [];
+  for (const f of files) {
+    if (extOf(f.name) === "zip") {
+      const zip = await JSZip.loadAsync(f);
+      for (const entry of Object.values(zip.files)) {
+        const base = entry.name.split("/").pop();
+        if (entry.dir || base.startsWith(".") || entry.name.includes("__MACOSX")) continue;
+        const ext = extOf(base);
+        if (!IMG_EXT.includes(ext)) continue;
+        const buf = await entry.async("arraybuffer");
+        pages.push({ name: base, blob: new Blob([buf], { type: MIME[ext] }) });
+      }
+    } else {
+      pages.push({ name: f.name, blob: f });
+    }
+  }
+  pages.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: "base" }));
+  return pages;
+}
+
+/* ---------- run ---------- */
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+async function ocrPage(page) {
+  if (page.blob.size > MAX_BYTES) throw new Error("File is larger than 25 MB");
+  let lastErr;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      const fd = new FormData();
+      fd.append("file", page.blob, page.name);
+      const res = await fetch("/api/ocr", { method: "POST", body: fd });
+      const ct = res.headers.get("content-type") || "";
+      const data = ct.includes("json") ? await res.json() : {};
+      if (res.ok) return data;
+      // 4xx other than 429 will not get better on retry
+      if (res.status !== 429 && res.status < 500) throw Object.assign(new Error(data.error || "Request failed"), { fatal: true });
+      lastErr = new Error(data.error || "Server busy (" + res.status + ")");
+    } catch (e) {
+      if (e.fatal) throw e;
+      lastErr = e;
+    }
+    await sleep(2500 * (attempt + 1));
+  }
+  throw lastErr;
+}
+
+$("start").onclick = async () => {
+  if (running) return;
+  $("error").textContent = "";
+  running = true;
+  $("start").disabled = true;
+  try {
+    $("progress").style.display = "block";
+    $("progressText").textContent = "Unpacking files";
+    $("barFill").style.width = "0%";
+    const pages = await expandFiles();
+    if (!pages.length) throw new Error("No images found. Add JPG, PNG or WEBP files, or a ZIP of them.");
+
+    pages.forEach(p => { p.status = "waiting"; p.dialogues = []; p.debug = null; });
+    job = { status: "running", total: pages.length, done: 0, pages };
+    edits = {}; showDebug = {};
+    $("script").style.display = "block";
+    $("pages").innerHTML = "";
+    renderPages();
+
+    for (let i = 0; i < pages.length; i++) {
+      const p = pages[i];
+      p.status = "running";
+      updateProgress();
+      renderPages();
+      try {
+        const data = await ocrPage(p);
+        p.dialogues = data.dialogues;
+        p.debug = data.debug;
+        p.status = "done";
+      } catch (e) {
+        p.status = "error";
+        p.error = e.message;
+      }
+      job.done++;
+      renderPages();
+    }
+    job.status = "done";
+    updateProgress();
+  } catch (e) {
+    $("error").textContent = e.message;
+    $("progress").style.display = "none";
+  } finally {
+    running = false;
+    $("start").disabled = false;
+  }
+};
+
+function updateProgress() {
+  $("barFill").style.width = (job.total ? job.done / job.total * 100 : 0) + "%";
+  $("progressText").textContent = job.status === "done"
+    ? "Finished " + job.total + (job.total === 1 ? " page" : " pages")
+    : "Reading page " + Math.min(job.done + 1, job.total) + " of " + job.total
+      + (job.done === 0 ? " (the first page can take a minute while the free server wakes up)" : "");
+}
+
+/* ---------- rendering ---------- */
+function linesFor(i) { return edits[i] ?? job.pages[i].dialogues; }
+
+function renderPages() {
+  const root = $("pages");
+  job.pages.forEach((p, i) => {
+    let card = root.children[i];
+    if (!card) { card = document.createElement("article"); card.className = "page"; root.appendChild(card); }
+    if (card.dataset.status === p.status) return;   // don't rebuild a card the user may be editing
+    card.dataset.status = p.status;
+    buildCard(card, p, i);
+  });
+}
+
+function buildCard(card, p, i) {
+  card.innerHTML = "";
+  const head = document.createElement("div");
+  head.className = "page-head";
+  const h = document.createElement("h3");
+  h.textContent = "Page " + (i + 1) + "  " + p.name;
+  head.appendChild(h);
+  if (p.status === "done" && p.debug) {
+    const b = document.createElement("button");
+    b.textContent = "Show detected bubbles";
+    b.onclick = () => {
+      showDebug[i] = !showDebug[i];
+      b.textContent = showDebug[i] ? "Hide detected bubbles" : "Show detected bubbles";
+      card.querySelector(".debug").hidden = !showDebug[i];
+    };
+    head.appendChild(b);
+  }
+  card.appendChild(head);
+
+  if (p.status === "waiting" || p.status === "running") {
+    const s = document.createElement("div");
+    s.className = "state";
+    s.textContent = p.status === "waiting" ? "Waiting in queue" : "Reading this page";
+    card.appendChild(s);
+    return;
+  }
+  if (p.status === "error") {
+    const s = document.createElement("div");
+    s.className = "state err";
+    s.textContent = "Could not read this page: " + p.error;
+    card.appendChild(s);
+    return;
+  }
+
+  if (p.debug) {
+    const d = document.createElement("div");
+    d.className = "debug"; d.hidden = true;
+    const img = document.createElement("img");
+    img.src = p.debug; img.alt = "Page " + (i + 1) + " with detected bubbles outlined";
+    d.appendChild(img);
+    card.appendChild(d);
+  }
+
+  edits[i] = edits[i] ?? [...p.dialogues];
+  const box = document.createElement("div");
+  box.className = "lines";
+  card.appendChild(box);
+  renderLines(box, i);
+
+  const add = document.createElement("button");
+  add.className = "addrow"; add.textContent = "Add a line";
+  add.onclick = () => { edits[i].push(""); renderLines(box, i, true); };
+  card.appendChild(add);
+}
+
+function renderLines(box, i, focusLast) {
+  box.innerHTML = "";
+  const arr = edits[i];
+  if (!arr.length) {
+    const s = document.createElement("div");
+    s.className = "state"; s.textContent = "No text found on this page.";
+    box.appendChild(s);
+    return;
+  }
+  arr.forEach((text, n) => {
+    const row = document.createElement("div"); row.className = "row";
+    const num = document.createElement("div"); num.className = "num"; num.textContent = (n + 1) + ".";
+    const ta = document.createElement("textarea");
+    ta.value = text; ta.rows = 1;
+    ta.setAttribute("aria-label", "Page " + (i + 1) + " line " + (n + 1));
+    const fit = () => { ta.style.height = "auto"; ta.style.height = ta.scrollHeight + "px"; };
+    ta.addEventListener("input", () => { arr[n] = ta.value; fit(); });
+    const del = document.createElement("button");
+    del.className = "del"; del.textContent = "×"; del.title = "Delete this line";
+    del.setAttribute("aria-label", "Delete line " + (n + 1));
+    del.onclick = () => { arr.splice(n, 1); renderLines(box, i); };
+    row.append(num, ta, del);
+    box.appendChild(row);
+    requestAnimationFrame(fit);
+    if (focusLast && n === arr.length - 1) ta.focus();
+  });
+}
+
+/* ---------- export ---------- */
+function toText() {
+  return job.pages.map((p, i) => {
+    if (p.status !== "done") return "";
+    const lines = linesFor(i).filter(t => t.trim());
+    return "PAGE " + (i + 1) + "  (" + p.name + ")\n" +
+      (lines.length ? lines.map((t, n) => (n + 1) + ". " + t).join("\n") : "(no text)");
+  }).filter(Boolean).join("\n\n");
+}
+function toJson() {
+  const out = {};
+  job.pages.forEach((p, i) => {
+    if (p.status !== "done") return;
+    const d = {};
+    linesFor(i).filter(t => t.trim()).forEach((t, n) => d["dialogue_" + (n + 1)] = t);
+    out[p.name] = d;
+  });
+  return JSON.stringify(out, null, 4);
+}
+function download(name, text, type) {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([text], { type }));
+  a.download = name; a.click();
+  URL.revokeObjectURL(a.href);
+}
+$("dlTxt").onclick = () => job && download("script.txt", toText(), "text/plain");
+$("dlJson").onclick = () => job && download("script.json", toJson(), "application/json");
+$("copyAll").onclick = async () => {
+  if (!job) return;
+  await navigator.clipboard.writeText(toText());
+  $("copyAll").textContent = "Copied";
+  setTimeout(() => $("copyAll").textContent = "Copy all", 1500);
+};
+</script>
+</body>
+</html>
